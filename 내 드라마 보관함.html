@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>내 드라마 보관함</title>
+<meta name="claude:search" content="재밌게 본 드라마 포스터를 갤러리에서 추가하고 장르 키워드를 붙여 분류하는 보관함 앱. 키워드를 검색하거나 태그를 누르면 해당 드라마만 포스터 그리드로 보여준다. 어두운 극장 느낌의 포스터 월 디자인. 드라마 트래커, 시청 기록 앱과 비슷하다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Black+Han+Sans&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f2f4;--surface:#ffffff;--ink:#241a24;--sub:#7d6f7c;--line:#e4dce1;--accent:#c2255c;--accent-ink:#fff;--chip:#efe6ec;--shadow:rgba(36,26,36,.18);
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17111b;--surface:#241b2a;--ink:#f3eaf1;--sub:#a595a3;--line:#392d3f;--accent:#ff7aa2;--accent-ink:#2a0f1b;--chip:#33283a;--shadow:rgba(0,0,0,.5)}}
+:root[data-theme="dark"]{--bg:#17111b;--surface:#241b2a;--ink:#f3eaf1;--sub:#a595a3;--line:#392d3f;--accent:#ff7aa2;--accent-ink:#2a0f1b;--chip:#33283a;--shadow:rgba(0,0,0,.5)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans KR",system-ui,sans-serif;line-height:1.5;min-height:100vh}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:30}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);padding:14px 16px 10px;border-bottom:1px solid var(--line)}
+h1{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;font-size:28px;margin:0 0 10px;letter-spacing:.01em}
+.search{display:flex;gap:8px}
+.search input{flex:1;min-width:0;font:inherit;font-size:16px;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.btn{font:inherit;font-weight:700;border:0;border-radius:12px;padding:0 16px;background:var(--accent);color:var(--accent-ink);cursor:pointer;min-height:44px}
+.btn.ghost{background:var(--chip);color:var(--ink)}
+.btn.danger{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.tags{display:flex;gap:6px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}
+.tags::-webkit-scrollbar{display:none}
+.chip{flex:none;font:inherit;font-size:13px;padding:5px 12px;border-radius:99px;border:1px solid transparent;background:var(--chip);color:var(--ink);cursor:pointer}
+.chip.on{background:var(--accent);color:var(--accent-ink);font-weight:700}
+.chip small{opacity:.6;margin-left:3px}
+.count{font-size:13px;color:var(--sub);padding:12px 16px 0}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;padding:12px 16px 110px}
+@media(min-width:620px){.grid{grid-template-columns:repeat(4,1fr)}}
+.card{position:relative;aspect-ratio:2/3;border-radius:10px;overflow:hidden;background:var(--surface);box-shadow:0 6px 16px var(--shadow);cursor:pointer;border:0;padding:0;text-align:left;color:#fff}
+.card img{width:100%;height:100%;object-fit:cover;display:block}
+.card .cap{position:absolute;inset:auto 0 0;padding:28px 10px 9px;background:linear-gradient(transparent,rgba(10,5,12,.88))}
+.cap b{display:block;font-size:14px;line-height:1.3}
+.cap span{font-size:11px;opacity:.85}
+.empty{grid-column:1/-1;text-align:center;color:var(--sub);padding:60px 20px}
+.empty b{display:block;color:var(--ink);font-size:17px;margin-bottom:6px}
+.fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:25;min-height:54px;padding:0 22px;border-radius:99px;font-size:16px;box-shadow:0 8px 20px var(--shadow)}
+.sheet-bg{position:fixed;inset:0;background:rgba(10,5,12,.55);z-index:40;display:none;align-items:flex-end;justify-content:center}
+.sheet-bg.open{display:flex}
+.sheet{background:var(--surface);width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+.sheet .row{display:flex;gap:14px}
+.sheet img{width:96px;aspect-ratio:2/3;object-fit:cover;border-radius:8px;flex:none}
+label{display:block;font-size:13px;color:var(--sub);margin:12px 0 5px}
+.sheet input[type=text]{width:100%;font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.cur,.sugg{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.actions{display:flex;gap:8px;margin-top:18px}
+.actions .btn{flex:1}
+.seg{display:flex;gap:6px;margin-top:8px}
+.seg .chip{flex:1;text-align:center;padding:8px 0;font-size:14px}
+.stars{display:flex;gap:2px;margin-top:2px}
+.stars button{font-size:32px;line-height:1;background:none;border:0;padding:2px 5px;color:var(--line);cursor:pointer}
+.stars button.on{color:#f5a623}
+.badge{position:absolute;top:8px;left:8px;font-size:11px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--accent);color:var(--accent-ink);z-index:1}
+.cap .st{color:#ffc857;font-size:12px;letter-spacing:1px}
+.cap i{display:block;font-style:normal;font-size:11px;opacity:.9;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+</head>
+<body>
+<header>
+  <h1>내 드라마 보관함</h1>
+  <div class="search"><input id="q" type="search" placeholder="키워드나 제목 검색 (예: 로맨스 복수)" autocomplete="off"></div>
+  <div class="seg" id="tabs"><button class="chip on" data-tab="all">전체</button><button class="chip" data-tab="seen">봤어요</button><button class="chip" data-tab="want">볼 예정</button></div>
+  <div class="tags" id="tagbar"></div>
+</header>
+<div class="count" id="count"></div>
+<div class="count" id="mig" style="display:none"></div>
+<main class="grid" id="grid"></main>
+
+<input id="file" type="file" accept="image/*" multiple hidden>
+<button class="btn fab" id="add">+ 포스터 추가</button>
+
+<div class="sheet-bg" id="bg">
+  <div class="sheet" role="dialog" aria-modal="true">
+    <div class="row">
+      <img id="pv" alt="포스터 미리보기">
+      <div style="flex:1;min-width:0">
+        <label for="title" style="margin-top:0">제목</label>
+        <input id="title" type="text" placeholder="드라마 제목">
+        <label for="tin">키워드 (Enter로 추가)</label>
+        <input id="tin" type="text" placeholder="예: 로맨스, 복수">
+      </div>
+    </div>
+    <div class="cur" id="cur"></div>
+    <label>자주 쓰는 장르</label>
+    <div class="sugg" id="sugg"></div>
+    <label>상태와 별점</label>
+    <div id="meta"></div>
+    <label for="rev">한 줄 감상평</label>
+    <input id="rev" type="text" maxlength="80" placeholder="예: 마지막 회까지 숨 못 쉬었다">
+    <div class="actions">
+      <button class="btn danger" id="del" style="display:none">삭제</button>
+      <button class="btn ghost" id="cancel">취소</button>
+      <button class="btn" id="save">저장</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const GENRES=["로맨스","스릴러","범죄","법정","의학","학원","사극","판타지","코미디","복수","가족","미스터리","SF","휴먼"];
+let items=[],db=null,mem=[],active=new Set(),cur=null,queue=[],tab="all",sdb=null,canWrite=true,loading=false,migDone=false;
+const stLine=d=>d.status==="want"?"":(d.rating?`<div class="st">${"★".repeat(d.rating)}${"☆".repeat(5-d.rating)}</div>`:"");
+const badge=d=>d.status==="want"?`<span class="badge">볼 예정</span>`:"";
+const rvLine=d=>d.review?`<i>${esc(d.review)}</i>`:"";
+
+function openDB(){return new Promise(r=>{try{const q=indexedDB.open("drama-shelf",1);q.onupgradeneeded=()=>q.result.createObjectStore("d",{keyPath:"id"});q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}})}
+function loadAll(){return new Promise(r=>{if(!db)return r([]);try{const q=db.transaction("d").objectStore("d").getAll();q.onsuccess=()=>r(q.result||[]);q.onerror=()=>r([])}catch(e){r([])}})}
+const fail=()=>{$("count").textContent="저장하지 못했어요. 권한을 확인해 주세요."};
+function persist(o){if(sdb){sdb.doc("dramas/"+o.id).set(o).catch(fail);return}try{if(db)db.transaction("d","readwrite").objectStore("d").put(o)}catch(e){console.error(e)}}
+function unlocal(id){try{if(db)db.transaction("d","readwrite").objectStore("d").delete(id)}catch(e){}}
+function unpersist(id){if(sdb){sdb.doc("dramas/"+id).delete().catch(fail);return}unlocal(id)}
+
+const $=id=>document.getElementById(id);
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function shrink(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();
+im.onload=()=>{const W=480,s=Math.min(1,W/im.width),c=document.createElement("canvas");c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL("image/jpeg",.82))};
+im.onerror=rej;im.src=u})}
+
+function filtered(){
+  const terms=$("q").value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  return items.filter(d=>{
+    const hay=[d.title,d.review||"",...d.tags].join(" ").toLowerCase();
+    return (tab==="all"||(d.status||"seen")===tab) && terms.every(t=>hay.includes(t)) && [...active].every(t=>d.tags.includes(t));
+  });
+}
+
+function render(){
+  document.querySelectorAll("#tabs [data-tab]").forEach(b=>b.classList.toggle("on",b.dataset.tab===tab));
+  const counts={};items.forEach(d=>d.tags.forEach(t=>counts[t]=(counts[t]||0)+1));
+  const tags=Object.keys(counts).sort((a,b)=>counts[b]-counts[a]||a.localeCompare(b,"ko"));
+  [...active].forEach(t=>{if(!counts[t])active.delete(t)});
+  $("tagbar").innerHTML=tags.map(t=>`<button class="chip ${active.has(t)?"on":""}" data-t="${esc(t)}">${esc(t)}<small>${counts[t]}</small></button>`).join("");
+  const list=filtered();
+  const filtering=$("q").value.trim()||active.size||tab!=="all";
+  $("count").textContent=(items.length?(filtering?`${list.length}개 찾았어요`:`전체 ${items.length}개`):"")+(canWrite?"":" (보기 전용)");
+  if(!list.length){
+    $("grid").innerHTML=items.length
+      ?`<div class="empty"><b>맞는 드라마가 없어요</b>다른 키워드로 찾아보세요.</div>`
+      :loading?`<div class="empty"><b>불러오는 중…</b></div>`:`<div class="empty"><b>아직 비어 있어요</b>${canWrite?"아래 버튼으로 갤러리에서 드라마 포스터를 추가해 보세요.":"아직 올라온 드라마가 없어요."}</div>`;
+    return;
+  }
+  $("grid").innerHTML=list.map(d=>`<button class="card" data-id="${d.id}"><img src="${d.img}" alt="${esc(d.title||"포스터")}">${badge(d)}<div class="cap"><b>${esc(d.title||"제목 없음")}</b>${stLine(d)}<span>${d.tags.map(t=>"#"+esc(t)).join(" ")}</span>${rvLine(d)}</div></button>`).join("");
+}
+
+function drawSheet(){
+  $("cur").innerHTML=cur.tags.map(t=>`<button class="chip on" data-rm="${esc(t)}">${esc(t)} ✕</button>`).join("");
+  $("sugg").innerHTML=GENRES.map(g=>`<button class="chip ${cur.tags.includes(g)?"on":""}" data-g="${g}">${g}</button>`).join("");
+}
+function openSheet(o,mode){
+  cur=o;$("pv").src=o.img;$("title").value=o.title||"";$("tin").value="";$("rev").value=o.review||"";drawMeta();
+  $("del").style.display=mode==="edit"&&canWrite?"":"none";
+  $("save").textContent=queue.length?`저장 (${queue.length}장 남음)`:"저장";
+  const ro=!canWrite;$("title").disabled=ro;$("rev").disabled=ro;$("save").style.display=ro?"none":"";$("cancel").textContent=ro?"닫기":"취소";
+  [$("tin"),$("tin").previousElementSibling,$("sugg"),$("sugg").previousElementSibling].forEach(x=>x.style.display=ro?"none":"");
+  drawSheet();$("bg").classList.add("open");
+}
+function drawMeta(){
+  cur.status=cur.status||"seen";cur.rating=cur.rating||0;
+  const seen=cur.status==="seen";
+  $("meta").innerHTML=`<div class="seg" style="margin-top:0"><button class="chip ${seen?"on":""}" data-st="seen">봤어요</button><button class="chip ${seen?"":"on"}" data-st="want">볼 예정</button></div>`+(seen?`<div class="stars">${[1,2,3,4,5].map(n=>`<button data-r="${n}" class="${n<=cur.rating?"on":""}" aria-label="${n}점">★</button>`).join("")}</div>`:"");
+}
+function addTag(t){t=t.trim().replace(/^#/,"");if(t&&!cur.tags.includes(t)){cur.tags.push(t);drawSheet()}}
+function closeSheet(){$("bg").classList.remove("open");cur=null}
+async function nextFromQueue(){
+  if(!queue.length){closeSheet();return}
+  const f=queue.shift();
+  try{const img=await shrink(f);openSheet({id:"d"+Date.now()+Math.random().toString(36).slice(2,6),title:"",tags:[],img,status:"seen",rating:0,review:"",isNew:true},"new")}
+  catch(e){nextFromQueue()}
+}
+
+$("add").onclick=()=>$("file").click();
+$("file").onchange=e=>{queue=[...e.target.files];e.target.value="";nextFromQueue()};
+$("q").oninput=render;
+$("tagbar").onclick=e=>{const b=e.target.closest("[data-t]");if(!b)return;const t=b.dataset.t;active.has(t)?active.delete(t):active.add(t);render()};
+$("grid").onclick=e=>{const b=e.target.closest("[data-id]");if(!b)return;const d=items.find(x=>x.id===b.dataset.id);if(d){queue=[];openSheet({...d,tags:[...d.tags]},"edit")}};
+$("tin").onkeydown=e=>{if(e.key==="Enter"||e.key===","){e.preventDefault();addTag($("tin").value);$("tin").value=""}};
+$("tin").onblur=()=>{if($("tin").value.trim()){addTag($("tin").value);$("tin").value=""}};
+$("cur").onclick=e=>{const b=e.target.closest("[data-rm]");if(b&&canWrite){cur.tags=cur.tags.filter(t=>t!==b.dataset.rm);drawSheet()}};
+$("sugg").onclick=e=>{const b=e.target.closest("[data-g]");if(!b)return;const g=b.dataset.g;cur.tags.includes(g)?cur.tags=cur.tags.filter(t=>t!==g):cur.tags.push(g);drawSheet()};
+$("save").onclick=()=>{
+  if($("tin").value.trim())addTag($("tin").value);
+  cur.title=$("title").value.trim();cur.review=$("rev").value.trim();if(cur.status==="want")cur.rating=0;
+  const {isNew,...rec}=cur;
+  const i=items.findIndex(x=>x.id===rec.id);
+  if(i>=0)items[i]=rec;else items.unshift(rec);
+  persist(rec);render();
+  if(queue.length)nextFromQueue();else closeSheet();
+};
+$("cancel").onclick=()=>{queue=[];closeSheet()};
+$("bg").onclick=e=>{if(e.target===$("bg")){queue=[];closeSheet()}};
+$("del").onclick=()=>{
+  if($("del").dataset.sure!=="1"){$("del").dataset.sure="1";$("del").textContent="정말 삭제";setTimeout(()=>{$("del").dataset.sure="";$("del").textContent="삭제"},2500);return}
+  items=items.filter(x=>x.id!==cur.id);unpersist(cur.id);$("del").dataset.sure="";$("del").textContent="삭제";closeSheet();render();
+};
+
+$("tabs").onclick=e=>{const b=e.target.closest("[data-tab]");if(!b)return;tab=b.dataset.tab;render()};
+$("meta").onclick=e=>{if(!canWrite)return;const s=e.target.closest("[data-st]"),r=e.target.closest("[data-r]");if(s)cur.status=s.dataset.st;if(r){const n=+r.dataset.r;cur.rating=cur.rating===n?0:n}if(s||r)drawMeta()};
+async function offer(){
+  if(migDone||!canWrite||!db)return;migDone=true;
+  const loc=await loadAll();if(!loc.length)return;
+  const b=$("mig");b.style.display="";b.innerHTML=`이 기기에 저장된 드라마 ${loc.length}개가 있어요. <button class="chip on" id="migb">공유 저장소로 옮기기</button>`;
+  $("migb").onclick=async()=>{b.textContent="옮기는 중…";try{for(const d of loc)await sdb.doc("dramas/"+d.id).set(d);loc.forEach(d=>unlocal(d.id));b.style.display="none"}catch(e){b.textContent="옮기지 못했어요. 다시 열어 주세요."}};
+}
+(async()=>{
+  db=await openDB();
+  let c=null;
+  try{
+    c=window.claude&&window.claude.use?window.claude:null;
+    sdb=c?await c.use("db"):null;
+    if(sdb){const u=await c.use("user");canWrite=u?!!(await u.canEdit()):false}
+  }catch(e){sdb=null}
+  $("add").style.display=canWrite?"":"none";
+  if(!sdb){canWrite=true;$("add").style.display="";items=(await loadAll()).sort((a,b)=>b.id.localeCompare(a.id));render();return}
+  loading=true;render();
+  const t=setTimeout(()=>{if(loading)$("count").textContent="공유 저장소에 아직 연결되지 않았어요"},10000);
+  sdb.collection("dramas").onSnapshot(snap=>{clearTimeout(t);loading=false;items=snap.docs.map(d=>d.data()).sort((a,b)=>b.id.localeCompare(a.id));render();offer()},()=>{clearTimeout(t);loading=false;$("count").textContent="불러오지 못했어요"});
+})();
+</script>
+</body>
+</html>
